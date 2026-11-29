@@ -25,53 +25,124 @@ class MyApp extends StatelessWidget {
           theme: ThemeData.light(useMaterial3: true),
           darkTheme: ThemeData.dark(useMaterial3: true),
           themeMode: tema.themeMode,
-          home: const HomePage(),
+          home: HomePage(),
         );
       },
     );
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final TextEditingController _nameController = TextEditingController();
+
+  late final ThemeProvider _provider;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _provider = Provider.of<ThemeProvider>(context, listen: false);
+
+    _nameController.text = _provider.username;
+
+    if (_provider.username.isEmpty) {
+      _provider.addListener(_isiNama);
+    }
+  }
+
+  void _isiNama() {
+    if (_provider.username.isNotEmpty) {
+      _nameController.text = _provider.username;
+      _provider.removeListener(_isiNama);
+    }
+  }
+
+  @override
+  void dispose() {
+    _provider.removeListener(_isiNama);
+    _nameController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDark = themeProvider.isDarkMode;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Gelap Or Terang'), centerTitle: true),
+
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
+
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                isDark ? Icons.dark_mode : Icons.light_mode,
+                themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode,
                 size: 80,
-                color: isDark ? Colors.indigo[200] : Colors.orange,
+                color: themeProvider.isDarkMode
+                    ? Colors.indigo[200]
+                    : Colors.orange,
               ),
+
               const SizedBox(height: 20),
-              const Text(
-                'Welcome Brother!',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
+
               Text(
-                isDark ? 'Mode gelap sedang aktif' : 'Mode terang sedang aktif',
-              ),
-              const SizedBox(height: 30),
-              Card(
-                child: SwitchListTile(
-                  title: const Text('Mode Gelap'),
-                  secondary: const Icon(Icons.brightness_6),
-                  value: isDark,
-                  onChanged: (value) {
-                    themeProvider.toggleTheme(value);
-                  },
+                themeProvider.username.isEmpty
+                    ? 'Welcome Brother!'
+                    : 'Welcome Brother!, ${themeProvider.username}!',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
                 ),
+              ),
+
+              const SizedBox(height: 20),
+
+              TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Pengguna',
+                  hintText: 'Masukkan nama kamu',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              ElevatedButton(
+                onPressed: () {
+                  final name = _nameController.text.trim();
+
+                  if (name.isNotEmpty) {
+                    themeProvider.saveUsername(name);
+                  }
+                },
+                child: const Text('Simpan Nama'),
+              ),
+
+              const SizedBox(height: 30),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Mode Gelap'),
+
+                  Switch(
+                    value: themeProvider.isDarkMode,
+                    onChanged: (value) {
+                      themeProvider.toggleTheme(value);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
