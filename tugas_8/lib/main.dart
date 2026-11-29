@@ -25,51 +25,15 @@ class MyApp extends StatelessWidget {
           theme: ThemeData.light(useMaterial3: true),
           darkTheme: ThemeData.dark(useMaterial3: true),
           themeMode: tema.themeMode,
-          home: HomePage(),
+          home: const HomePage(),
         );
       },
     );
   }
 }
 
-class HomePage extends StatefulWidget {
+class HomePage extends StatelessWidget {
   const HomePage({super.key});
-
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  final TextEditingController _nameController = TextEditingController();
-
-  late final ThemeProvider _provider;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _provider = Provider.of<ThemeProvider>(context, listen: false);
-
-    _nameController.text = _provider.username;
-
-    if (_provider.username.isEmpty) {
-      _provider.addListener(_isiNama);
-    }
-  }
-
-  void _isiNama() {
-    if (_provider.username.isNotEmpty) {
-      _nameController.text = _provider.username;
-      _provider.removeListener(_isiNama);
-    }
-  }
-
-  @override
-  void dispose() {
-    _provider.removeListener(_isiNama);
-    _nameController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,26 +71,38 @@ class _HomePageState extends State<HomePage> {
 
               const SizedBox(height: 20),
 
-              TextField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Nama Pengguna',
-                  hintText: 'Masukkan nama kamu',
-                  border: OutlineInputBorder(),
+              Form(
+                child: Column(
+                  children: [
+                    TextFormField(
+                      key: ValueKey(themeProvider.username),
+                      initialValue: themeProvider.username,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama Pengguna',
+                        hintText: 'Masukkan nama kamu',
+                        border: OutlineInputBorder(),
+                      ),
+                      onSaved: (value) {
+                        final name = value?.trim() ?? '';
+
+                        if (name.isNotEmpty) {
+                          themeProvider.saveUsername(name);
+                        }
+                      },
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Builder(
+                      builder: (context) {
+                        return ElevatedButton(
+                          onPressed: () => Form.of(context).save(),
+                          child: const Text('Simpan Nama'),
+                        );
+                      },
+                    ),
+                  ],
                 ),
-              ),
-
-              const SizedBox(height: 10),
-
-              ElevatedButton(
-                onPressed: () {
-                  final name = _nameController.text.trim();
-
-                  if (name.isNotEmpty) {
-                    themeProvider.saveUsername(name);
-                  }
-                },
-                child: const Text('Simpan Nama'),
               ),
 
               const SizedBox(height: 30),
